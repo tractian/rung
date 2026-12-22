@@ -4,7 +4,7 @@
 //! and rung comments are stated as best-effort in the diagnostics.
 
 use crate::audit::{Audit, NameCheck};
-use crate::bytes::{u16_at, u32_at};
+use crate::bytes::{u16_at, u32_at, utf16_until_nul};
 use crate::comments::{routine_texts, Descriptions, RoutineText};
 use crate::comps::{Comp, Comps, Rx};
 use crate::container::{Container, MAX_MEMBERS};
@@ -50,6 +50,9 @@ const TASK_RATE_US: usize = 4114;
 const TASK_TYPE: usize = 4252;
 const TASK_WATCHDOG_US: usize = 4272;
 const TASK_SETTINGS_LEN: usize = 4372;
+/// The path to the controller Logix Designer last kept in the project
+/// (`AB_ETHIP-1\10.0.0.5\Backplane\0`), as UTF-16.
+const ATTR_CONTROLLER_COMM_PATH: u32 = 0x6A;
 const ATTR_TYPE_BUILT_IN: u32 = 0x67;
 const ATTR_TYPE_MODULE_DEFINED: u32 = 0x69;
 const ATTR_TYPE_STRING_FAMILY: u32 = 0x6C;
@@ -534,6 +537,16 @@ impl<'t> Builder<'t> {
                 .source
                 .properties
                 .insert(format!("device_{key}"), value.clone());
+        }
+
+        // Named as the L5X names it. Shown with the file, never compared.
+        let comm_path = comps
+            .rx(root)
+            .and_then(|rx| rx.attr(ATTR_CONTROLLER_COMM_PATH))
+            .map(utf16_until_nul)
+            .filter(|path| path.contains('\\'));
+        if let Some(path) = comm_path {
+            project.source.properties.insert("CommPath".into(), path);
         }
 
         let controller = &mut project.controller;

@@ -345,6 +345,30 @@ fn conveyor_v35_rung_comments_sit_on_the_same_rungs() {
     assert!(codes(&acd).contains(&"rung-comments-best-effort"));
 }
 
+/// The path to the controller, under the name the L5X gives it. Only the
+/// CICD project has one; the others hold none in either form.
+#[test]
+fn the_comm_path_is_the_one_in_the_l5x() {
+    let pairs = [
+        (AOILAB_ACD, AOILAB_L5X),
+        (CONVEYOR_ACD, CONVEYOR_L5X),
+        (LOGIXDB_ACD, LOGIXDB_L5X),
+        (CICD_ACD, CICD_L5X),
+    ];
+    let path = |project: &Project| project.source.properties.get("CommPath").cloned();
+    for (acd, l5x) in pairs {
+        assert_eq!(
+            path(&read_acd(&fixture(acd))),
+            path(&read_l5x(&fixture(l5x))),
+            "{acd}"
+        );
+    }
+    assert_eq!(
+        path(&read_acd(&fixture(CICD_ACD))).as_deref(),
+        Some("EmulateEthernet\\127.0.0.1")
+    );
+}
+
 #[test]
 fn v35_files_are_read_without_errors_or_a_version_warning() {
     for path in [AOILAB_ACD, CONVEYOR_ACD] {

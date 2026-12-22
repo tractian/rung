@@ -77,7 +77,17 @@ fn comps() -> Vec<u8> {
     let mut task_settings = 1u16.to_le_bytes().to_vec();
     task_settings.extend_from_slice(&u32::from(PROGRAM_COMMENT_ID).to_le_bytes());
     dat(&[
-        object_record(1, 0, "Line1", &payload(0x8E, 0, &[], &[])),
+        object_record(
+            1,
+            0,
+            "Line1",
+            &payload(
+                0x8E,
+                0,
+                &[],
+                &[(0x6A, utf16("AB_ETHIP-1\\10.0.0.5\\Backplane\\0\0"))],
+            ),
+        ),
         collection(2, 1, "RxProgramCollection"),
         collection(3, 1, "RxTagCollection"),
         collection(4, 1, "RxTaskCollection"),
@@ -238,6 +248,14 @@ fn the_whole_file_is_read() {
     let project = read(&file("34.01")).unwrap();
     let controller = &project.controller;
     assert_eq!(controller.name, "Line1");
+    assert_eq!(
+        project
+            .source
+            .properties
+            .get("CommPath")
+            .map(String::as_str),
+        Some("AB_ETHIP-1\\10.0.0.5\\Backplane\\0")
+    );
     assert_eq!(controller.description.as_deref(), Some("Filler line"));
     assert_eq!(controller.revision.as_deref(), Some("34.11"));
     assert_eq!(project.source.software.as_deref(), Some("RSLogix 5000"));
